@@ -6,7 +6,8 @@
         xmlns:local="clr-namespace:SkyLauncher"
         xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
         mc:Ignorable="d"
-        Title="Sky Launcher" Height="800" Width="1240">
+        Title="Sky Launcher" Height="800" Width="1240"
+        Closing="Window_Closing">
    
     <Grid>
         <Grid.RowDefinitions>

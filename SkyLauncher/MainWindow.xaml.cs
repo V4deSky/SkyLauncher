@@ -2,6 +2,7 @@ using LLama;
 using LLama.Abstractions;
 using LLama.Common;
 using LLama.Native;
+using LLama.Transformers;
 using Microsoft.Win32;
 ﻿using OllamaSharp;
 using OllamaSharp.Models;
@@ -12,6 +13,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Media3D;
 
 namespace SkyLauncher
 {
@@ -30,7 +32,6 @@ namespace SkyLauncher
         private bool AISelected;
         public MainWindow()
         {
-            modelPath = _filename;
             InitializeComponent();
         }
 
@@ -44,7 +45,15 @@ namespace SkyLauncher
             {
                 _filename = openFileDialog.FileName;
             }
-            modelPath = _filename;
+            if (result == true)
+            {
+                _filename = openFileDialog.FileName;
+                modelPath = _filename;
+            }
+            else
+            {
+                return;
+            }
             var parameters = new ModelParams(modelPath)
             {
                 ContextSize = 4096,
@@ -54,11 +63,12 @@ namespace SkyLauncher
             _context = _model.CreateContext(parameters);
             executor = new InteractiveExecutor(_context);
             _chatHistory = new ChatHistory();
-            _chatHistory.AddMessage(AuthorRole.System, "where the User interacts with an Assistant named Bob. Bob is helpful, kind, honest, good at writing, and never fails to answer the User's requests immediately and with precision.");
+            _chatHistory.AddMessage(AuthorRole.System, "never guess or complete the User's prompt. Where the User interacts with an Assistant named Bob. Bob is helpful, kind, honest, good at writing, and never fails to answer the User's requests immediately and with precision. ");
             _chatHistory.AddMessage(AuthorRole.User, "Hello, Bob.");
             _chatHistory.AddMessage(AuthorRole.Assistant, "Hello. How may I help you today?");
 
             _session = new(executor, _chatHistory);
+            _session.WithHistoryTransform(new PromptTemplateTransformer(_model, withAssistant: true));
         }
 
         private async void SendButton_Сlick(object sender, RoutedEventArgs e)
@@ -80,19 +90,24 @@ namespace SkyLauncher
         private async Task SendChat()
         {
             string text = InputTextBox.Text;
-            TextPanel.Text += text + Environment.NewLine;
-            var text123 = TextPanel.Text;
+            TextPanel.Text += "User: " + text + Environment.NewLine;
             InputTextBox.Clear();
             InferenceParams inferenceParams = new InferenceParams()
             {
                 MaxTokens = 2048,
-                AntiPrompts = new List<string> {"User:", "user:","<|end|>","<|im_end|>","<|user|>"}
+                AntiPrompts = new List<string> {"User:", "user:","<|end|>","<|im_end|>","<|user|>", "<|system|>", "<|n/Uster:|>", "<|User|>", "System:" }
             };
+            TextPanel.Text += "Assistant: ";
             await foreach (var token in _session.ChatAsync(new ChatHistory.Message(AuthorRole.User, text), inferenceParams))
             {
                 TextPanel.Text += token;
             }
+            TextPanel.Text += Environment.NewLine;
         }
-
+        private void Window_Closing(object sender, CancelEventArgs e) 
+        {
+            _model?.Dispose();
+            _context?.Dispose();
+        }
     }
 }
